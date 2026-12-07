@@ -1,6 +1,6 @@
 import { createElement } from 'react';
 import type { RouteObject } from 'react-router-dom';
-import { DashboardRoute, NotFoundRoute, BlogListRoute, BlogCreateRoute, BlogDetailRoute, BlogEditRoute, GalleryListRoute, GalleryContentRoute, GalleryDetailRoute, GalleryEditorRoute, LeadListRoute, LeadDetailRoute, SettingsRoute } from './RoutePages';
+import { DashboardRoute, NotFoundRoute, BlogListRoute, BlogCreateRoute, BlogDetailRoute, BlogEditRoute, GalleryListRoute, GalleryContentRoute, GalleryDetailRoute, GalleryEditorRoute, LeadListRoute, LeadDetailRoute, SettingsRoute, WatermarkStudioRoute } from './RoutePages';
 
 export const adminRouteContracts: RouteObject[] = [
   { id: 'dashboard', path: '/', element: createElement(DashboardRoute) },
@@ -17,6 +17,7 @@ export const adminRouteContracts: RouteObject[] = [
   { id: 'gallery-edit', path: '/gallery/:id/edit', element: createElement(GalleryEditorRoute) },
   { id: 'lead-list', path: '/leads', element: createElement(LeadListRoute) },
   { id: 'lead-detail', path: '/leads/:id', element: createElement(LeadDetailRoute) },
+  { id: 'watermark-studio', path: '/watermark-studio', element: createElement(WatermarkStudioRoute) },
   { id: 'settings', path: '/settings', element: createElement(SettingsRoute) },
   { id: 'not-found', path: '*', element: createElement(NotFoundRoute) },
 ];

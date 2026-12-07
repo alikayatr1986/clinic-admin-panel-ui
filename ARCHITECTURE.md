@@ -52,6 +52,12 @@ Preserve /admin/api/*, cookie/CSRF behavior, API payloads, aggregate revisions, 
 
 Migrate in stories: infrastructure and auth, shell and dashboard, then blogs, gallery, leads, then remove old dispatch/history code. Intermediate route switches must have one owner; never run old and new history listeners together. Existing components, services, upload controls and tests are reuse candidates; extracting pages does not justify rewriting publication business rules. Adopt the new architecture through this document and README; public frontend docs remain authoritative for shared policy.
 
+## Phase 2 — Watermark Studio
+
+The [Watermark Studio architecture spine](../_bmad-output/planning-artifacts/architecture/architecture-watermark-studio-2026-11-30/ARCHITECTURE-SPINE.md) defines the protected admin entry, browser-local workspace, subtitle and export contracts, and M0 feasibility gates for the [Phase 2 PRD](../_bmad-output/planning-artifacts/prds/prd-clinic-admin-panel-2026-11-30/prd.md). The existing admin routing and session policies above apply to the integration.
+
+Opening or reloading Studio requires live admin session verification. An already-open, authenticated Studio tab supports offline SRT and local AI after verified setup.
+
 ## Verification
 
 Use real router integration tests for routes, history, blockers, role boundaries, return targets and preview draft lifetime. Keep feature service payload tests and workflow tests. Add structural checks for forbidden dependency directions, inline types in TSX, direct transport calls and manual history routing. Verify query isolation and invalidation. Run pnpm test and pnpm build, then browser checks at desktop and narrow viewport. Production-like smoke tests must cover nested-route reload and API precedence. Report changed files, reused modules, executed/failed/skipped checks, structural debt, baseline_commit and final_commit: none for every story.

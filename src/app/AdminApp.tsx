@@ -5,6 +5,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { ApiError } from "../lib/api";
 import { queryClient } from "../lib/query-client";
 import { useAdminNavigation } from "../lib/admin-navigation";
+import { AdminSessionSuspendedContext } from "../lib/admin-session-status";
 import { AdminShell } from "../components/layout/AdminShell";
 import { BlogDraftProvider } from "../features/blogs/context/BlogDraftContext";
 import { clearLeadFilters } from "../features/leads/hooks/leadFilters";
@@ -232,31 +233,33 @@ function AdminAppContent() {
   if (!session) return <LoginPage onLogin={login} />;
   return (
     <BlogDraftProvider key={`${session.username}:${session.role}`}>
-      <div hidden={reauthenticating}>
-        <AdminShell
-          session={session}
-          path={
-            reauthenticating
-              ? returnTarget.current.split("?")[0]
-              : navigation.pathname
-          }
-          routeId={navigation.routeId}
-          onNavigate={(path) => navigation.navigate(path)}
-          onLogout={logout}
-          onExpired={handleExpired}
-        >
-          {navigation.routeId === "blog-list" && blogNotice && (
-            <p
-              role="status"
-              className="mt-5 rounded-md bg-green-50 p-4 text-green-900"
-            >
-              {blogNotice}
-            </p>
-          )}
-          {reauthenticating ? savedOutlet.current : outlet}
-        </AdminShell>
-      </div>
-      {reauthenticating && <LoginPage onLogin={login} />}
+      <AdminSessionSuspendedContext.Provider value={reauthenticating}>
+        <div hidden={reauthenticating}>
+          <AdminShell
+            session={session}
+            path={
+              reauthenticating
+                ? returnTarget.current.split("?")[0]
+                : navigation.pathname
+            }
+            routeId={navigation.routeId}
+            onNavigate={(path) => navigation.navigate(path)}
+            onLogout={logout}
+            onExpired={handleExpired}
+          >
+            {navigation.routeId === "blog-list" && blogNotice && (
+              <p
+                role="status"
+                className="mt-5 rounded-md bg-green-50 p-4 text-green-900"
+              >
+                {blogNotice}
+              </p>
+            )}
+            {reauthenticating ? savedOutlet.current : outlet}
+          </AdminShell>
+        </div>
+        {reauthenticating && <LoginPage onLogin={login} />}
+      </AdminSessionSuspendedContext.Provider>
     </BlogDraftProvider>
   );
 }

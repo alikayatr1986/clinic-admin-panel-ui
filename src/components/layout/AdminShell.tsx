@@ -1,5 +1,5 @@
 import { toast } from 'sonner';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AdminShellProps } from '../../types/layout.types';
 import { getNavItems } from './navigation';
 import { AdminSidebar } from './AdminSidebar';
@@ -17,12 +17,25 @@ export function AdminShell({
   const [isOpenMobile, setIsOpenMobile] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const previousRouteIdRef = useRef(routeId);
+
+  useEffect(() => {
+    if (previousRouteIdRef.current !== routeId) {
+      previousRouteIdRef.current = routeId;
+      if (routeId === 'watermark-studio') {
+        headingRef.current?.focus();
+      }
+    }
+  }, [routeId]);
 
   const navItems = getNavItems(session.role);
 
   const pageTitle =
     routeId === 'settings'
       ? 'Settings'
+      : routeId === 'watermark-studio'
+      ? 'Watermark Studio'
       : routeId === 'gallery-content'
       ? 'Gallery section content'
       : routeId === 'lead-list'
@@ -131,7 +144,13 @@ export function AdminShell({
           <p className="text-sm font-semibold uppercase tracking-widest text-crimson">
             Staff workspace
           </p>
-          <h1 className="mt-2 text-3xl font-semibold">{pageTitle}</h1>
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            className="mt-2 text-3xl font-semibold focus:outline-none"
+          >
+            {pageTitle}
+          </h1>
 
           {children}
         </main>

@@ -12,6 +12,8 @@ import { GalleryEditPage } from "../features/gallery/pages/GalleryEditPage";
 import { LeadList } from "../features/leads/components/LeadList";
 import { LeadDetail } from "../features/leads/components/LeadDetail";
 import { SettingsPage } from "../features/settings/pages/SettingsPage";
+import { WatermarkStudioPage } from "../features/watermark-studio/components/WatermarkStudioPage";
+import { useAdminSessionSuspended } from "../lib/admin-session-status";
 import type { GalleryEditorPageProps } from "../features/gallery/types/gallery.case-editor.types";
 import type { RouteContext } from "./route-context.types";
 
@@ -184,6 +186,19 @@ export function GalleryContentRoute() {
       onExpired={c.onExpired}
       onBack={() => c.navigate(c.galleryReturn)}
       registerBlocker={c.registerBlocker}
+    />
+  );
+}
+
+export function WatermarkStudioRoute() {
+  const c = useRoute();
+  const isReauthenticating = useAdminSessionSuspended();
+  return c.session.role !== "admin" ? (
+    <p role="alert">Access denied. Administrator access is required.</p>
+  ) : (
+    <WatermarkStudioPage
+      registerBlocker={c.registerBlocker}
+      isReauthenticating={isReauthenticating}
     />
   );
 }

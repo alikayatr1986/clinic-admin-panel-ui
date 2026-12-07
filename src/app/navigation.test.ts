@@ -6,9 +6,10 @@ describe('navigation configuration and active matching', () => {
     const staffItems = getNavItems('staff');
     expect(staffItems.map((i) => i.id)).toEqual(['dashboard', 'gallery', 'blogs', 'settings']);
     expect(staffItems.find((i) => i.id === 'leads')).toBeUndefined();
+    expect(staffItems.find((i) => i.id === 'watermark-studio')).toBeUndefined();
 
     const adminItems = getNavItems('admin');
-    expect(adminItems.map((i) => i.id)).toEqual(['dashboard', 'gallery', 'blogs', 'leads', 'settings']);
+    expect(adminItems.map((i) => i.id)).toEqual(['dashboard', 'gallery', 'blogs', 'leads', 'watermark-studio', 'settings']);
   });
 
   it('matches dashboard only on root admin path', () => {
@@ -44,6 +45,10 @@ describe('navigation configuration and active matching', () => {
     const settings = ADMIN_NAV_ITEMS.find((i) => i.id === 'settings')!;
     expect(isNavItemActive(settings, '/admin/settings')).toBe(true);
     expect(isNavItemActive(settings, '/admin/gallery')).toBe(false);
+
+    const studio = ADMIN_NAV_ITEMS.find((i) => i.id === 'watermark-studio')!;
+    expect(isNavItemActive(studio, '/admin/watermark-studio')).toBe(true);
+    expect(isNavItemActive(studio, '/admin/settings')).toBe(false);
   });
 });
 

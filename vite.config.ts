@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vitest/config';
 import { loadEnv } from 'vite';
+import experimentalSubtitles from './dev/watermark-studio/plugin.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -13,7 +14,7 @@ export default defineConfig(({ mode }) => ({
       '@': path.resolve(__dirname, './src'),
     },
   },
-  plugins: [tailwindcss()],
+  plugins: [tailwindcss(), experimentalSubtitles(loadEnv(mode, __dirname, '').API_BASE_URL || 'http://127.0.0.1:8080')],
   server: {
     headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer' },
     port: 5174,

@@ -128,4 +128,36 @@ describe('AdminShell component', () => {
 
     expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
   });
+
+  it('renders Watermark Studio title and focuses heading when routeId changes', () => {
+    const { rerender } = render(
+      <AdminShell
+        path="/admin/"
+        session={mockSession}
+        routeId="dashboard"
+        onNavigate={vi.fn()}
+        onLogout={vi.fn()}
+        onExpired={vi.fn()}
+      >
+        <p>Dashboard Content</p>
+      </AdminShell>
+    );
+
+    rerender(
+      <AdminShell
+        path="/admin/watermark-studio"
+        session={mockSession}
+        routeId="watermark-studio"
+        onNavigate={vi.fn()}
+        onLogout={vi.fn()}
+        onExpired={vi.fn()}
+      >
+        <p>Studio Content</p>
+      </AdminShell>
+    );
+
+    const heading = screen.getByRole('heading', { name: 'Watermark Studio' });
+    expect(heading).toBeInTheDocument();
+    expect(heading).toHaveFocus();
+  });
 });
