@@ -148,6 +148,7 @@ export function WatermarkStudioPage({
           <ExperimentalSubtitlePanel
             key={studio.selectedItem.id}
             file={studio.selectedItem.file}
+            isReauthenticating={isReauthenticating}
             onSeek={(timeMs) => studio.seekToCue(studio.selectedItem!.id, timeMs)}
             onApply={(cues) => studio.applyExperimentalCues(studio.selectedItem!.id, cues)}
           />

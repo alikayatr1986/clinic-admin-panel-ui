@@ -74,11 +74,12 @@ export interface TimeframeReorderResponse {
   };
 }
 
-export type SettingsTabKey = 'timeframes' | 'procedures' | 'categories' | 'verification';
+export type SettingsTabKey = 'timeframes' | 'procedures' | 'categories' | 'verification' | 'ai-providers';
 
 export interface SettingsTabsProps {
   activeTab: SettingsTabKey;
   onTabChange: (tab: SettingsTabKey) => void;
+  showAIProviders?: boolean;
 }
 
 export interface TimeframeSettingsTableProps {
@@ -123,6 +124,7 @@ export interface ActivationAttestationDialogProps {
 export interface SettingsPageProps {
   role?: 'admin' | 'staff';
   onExpired?: () => void;
+  registerBlocker?: (blocker: (() => boolean) | null) => void;
 }
 
 export interface ProcedureSetting {

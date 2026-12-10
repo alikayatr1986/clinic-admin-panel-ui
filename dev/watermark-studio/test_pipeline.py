@@ -82,5 +82,52 @@ class TimingProvenanceTest(unittest.TestCase):
         self.assertIsNone(resolve_timing(200,850,900,1000,2000,1200,3000,True))
         self.assertIsNone(resolve_timing(0.5,850,*args,True))
 
+class StudioBridgeTest(unittest.TestCase):
+    def test_pipe_translates_without_provider_credentials_or_timing(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+        from pipeline import StudioBridgeTranslationProvider
+
+        bridge = StudioBridgeTranslationProvider(None, None)
+        out = StringIO()
+        result = {'translations': [{'id': 'cue-7', 'translation': 'Welcome.'}]}
+        cues = [{'id': 'cue-7', 'text': 'Hoş geldiniz.'}]
+        with patch("sys.stdin", StringIO(json.dumps(result) + "\n")), redirect_stdout(out):
+            translated = bridge.complete("saved", "", cues)
+        self.assertEqual(json.loads(out.getvalue()), {'studio_translate': {'cues': cues}})
+        self.assertEqual(parse_translation_batch(translated, {'cue-7'}), {'cue-7': 'Welcome.'})
+        self.assertEqual(len(bridge.ledger), 1)
+        self.assertIsNone(bridge.billed_tokens())
+
+    def test_over_budget_job_sends_no_batches(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from pipeline import main
+
+        cues = [{"id": f"cue-{i}", "tr": "Örnek."} for i in range(61)]
+        output = StringIO()
+        with TemporaryDirectory() as directory, redirect_stdout(output):
+            args = ["pipeline.py", "input", directory, "whisper", "weights", "unused",
+                    "--model", "saved", "--provider", "studio-bridge"]
+            with patch("sys.argv", args), patch("pipeline.recognize", return_value=(cues, 3, 0, 0, 0, {})):
+                with self.assertRaisesRegex(SystemExit, "cue budget reached"):
+                    main()
+        self.assertNotIn("studio_translate", output.getvalue())
+
+    def test_pipe_failure_closes_saved_mode(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+        from pipeline import StudioBridgeTranslationProvider
+
+        bridge = StudioBridgeTranslationProvider(None, None)
+        with patch("sys.stdin", StringIO('{"error":"Translation unavailable"}\n')), redirect_stdout(StringIO()):
+            with self.assertRaisesRegex(SystemExit, "Studio bridge rejected"):
+                bridge.complete("saved", "", [{'id': 'cue-7', 'text': 'Örnek.'}])
+
+
 if __name__ == '__main__':
     unittest.main()

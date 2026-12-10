@@ -1,13 +1,36 @@
-import type { ExperimentalSubtitleCue } from '../types/watermark-studio.types';
+import { adminRequest, csrfToken } from '@/lib/api';
+import type { ExperimentalSubtitleCue, StudioAIProvider, StudioTranslationConnection } from '../types/watermark-studio.types';
+
+export function listStudioAIProviders(signal: AbortSignal) {
+  return adminRequest<{ data: StudioAIProvider[] }>('/admin/api/studio/ai-providers', { signal });
+}
 
 export async function generateExperimentalSubtitles(
-  file: File, token: string, asr: string, model: string,
+  file: File, token: string, asr: string, connection: StudioTranslationConnection,
   signal: AbortSignal, onStage: (stage: string) => void, translateOnly = false,
 ): Promise<ExperimentalSubtitleCue[]> {
-  const query = new URLSearchParams({ asr, model, mode: translateOnly ? 'cue' : 'video' });
+  const query = new URLSearchParams({ asr, mode: translateOnly ? 'cue' : 'video' });
+  if (connection.provider === 'saved') {
+    query.set('connection_id', connection.id);
+    query.set('revision', String(connection.revision));
+  } else {
+    query.set('provider', 'legacy');
+    query.set('model', connection.model);
+  }
+  const csrf = csrfToken();
+  if (!csrf) throw new Error('Sign in again before generating subtitles.');
   const response = await fetch(`/admin/__experimental-subtitles?${query}`, {
-    method: 'POST', headers: { 'X-Studio-Token': token }, body: file, signal,
+    method: 'POST',
+    headers: { 'X-Studio-Token': token, 'X-Studio-Consent': '1', 'X-CSRF-Token': csrf },
+    credentials: 'same-origin',
+    redirect: 'error',
+    cache: 'no-store',
+    body: file,
+    signal,
   });
+  if (response.status === 409 && connection.provider === 'saved') {
+    throw new Error('The selected connection or local worker is unavailable. Refresh providers and review the destination before retrying.');
+  }
   if (!response.ok || !response.body) {
     throw new Error('Local worker unavailable. Check the development launch settings and session token.');
   }

@@ -2,6 +2,8 @@ import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
 import { ApiError } from '../../../lib/api';
 import { Button } from '@/components/ui/button';
+import { useAdminSessionSuspended } from '@/lib/admin-session-status';
+import { AIProviderSettings } from '../components/ai-providers/AIProviderSettings';
 import { BlogCategorySettings } from '../components/BlogCategorySettings';
 import { ActivationAttestationDialog } from '../components/ActivationAttestationDialog';
 import { ProcedureFormDialog } from '../components/ProcedureFormDialog';
@@ -10,6 +12,7 @@ import { VerificationSettings } from '../components/VerificationSettings';
 import { SettingsTabs } from '../components/SettingsTabs';
 import { TimeframeFormDialog } from '../components/TimeframeFormDialog';
 import { TimeframeSettingsTable } from '../components/TimeframeSettingsTable';
+import { isAIProviderSettingsAvailable } from '../utils/ai-provider-settings.utils';
 import {
   useCreateProcedureMutation,
   useProcedureActionMutation,
@@ -35,9 +38,13 @@ import type {
   UpdateTimeframeInput,
 } from '../types/settings.types';
 
-export function SettingsPage({ role = 'admin', onExpired }: SettingsPageProps) {
+export function SettingsPage({ role = 'admin', onExpired, registerBlocker }: SettingsPageProps) {
   const isAdmin = role === 'admin';
-  const [activeTab, setActiveTab] = useState<SettingsTabKey>('timeframes');
+  const showAIProviders = import.meta.env.DEV && isAdmin && isAIProviderSettingsAvailable(window.location.hostname);
+  const suspended = useAdminSessionSuspended();
+  const [selectedTab, setSelectedTab] = useState<SettingsTabKey>('timeframes');
+  const [openedAIProviders, setOpenedAIProviders] = useState(false);
+  const activeTab = !showAIProviders && selectedTab === 'ai-providers' ? 'timeframes' : selectedTab;
 
   const [formDialogOpen, setFormDialogOpen] = useState(false);
   const [editingTimeframe, setEditingTimeframe] = useState<TimeframeSetting | null>(null);
@@ -231,7 +238,7 @@ export function SettingsPage({ role = 'admin', onExpired }: SettingsPageProps) {
           </p>
         </div>
 
-        {isAdmin && activeTab !== 'categories' && activeTab !== 'verification' && (
+        {isAdmin && (activeTab === 'timeframes' || activeTab === 'procedures') && (
           <Button
             type="button"
             onClick={() => {
@@ -260,7 +267,14 @@ export function SettingsPage({ role = 'admin', onExpired }: SettingsPageProps) {
         </div>
       )}
 
-      <SettingsTabs activeTab={activeTab} onTabChange={setActiveTab} />
+      <SettingsTabs activeTab={activeTab} showAIProviders={showAIProviders} onTabChange={tab => {
+        setSelectedTab(tab);
+        if (tab === 'ai-providers') setOpenedAIProviders(true);
+      }} />
+
+      {showAIProviders && <div id="ai-providers-panel" role="tabpanel" aria-labelledby="tab-ai-providers" tabIndex={0} hidden={activeTab !== 'ai-providers'}>
+        {openedAIProviders && <AIProviderSettings active={activeTab === 'ai-providers'} suspended={suspended} onExpired={onExpired} registerBlocker={registerBlocker} />}
+      </div>}
 
       {activeTab === 'timeframes' && (
         <div id="timeframes-panel" role="tabpanel" aria-labelledby="tab-timeframes" className="space-y-4">

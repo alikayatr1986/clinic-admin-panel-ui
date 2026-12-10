@@ -435,7 +435,21 @@ export interface ExperimentalSubtitleCue {
   review_flags?: string[];
 }
 
+export interface StudioAIProvider {
+  id: string;
+  revision: number;
+  name: string;
+  protocol: string;
+  base_url: string;
+  model: string;
+}
+
+export type StudioTranslationConnection =
+  | { provider: 'saved'; id: string; revision: number }
+  | { provider: 'legacy'; model: string };
+
 export interface ExperimentalSubtitlePanelProps {
+  isReauthenticating?: boolean;
   file: File;
   onSeek: (timeMs: number) => void;
   onApply: (cues: ExperimentalSubtitleCue[]) => boolean;

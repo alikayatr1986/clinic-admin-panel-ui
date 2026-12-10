@@ -1,7 +1,7 @@
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { SettingsTabsProps, SettingsTabKey } from '../types/settings.types';
 
-export function SettingsTabs({ activeTab, onTabChange }: SettingsTabsProps) {
+export function SettingsTabs({ activeTab, onTabChange, showAIProviders }: SettingsTabsProps) {
   return (
     <Tabs
       value={activeTab}
@@ -31,6 +31,7 @@ export function SettingsTabs({ activeTab, onTabChange }: SettingsTabsProps) {
           Blog Categories
         </TabsTrigger>
         <TabsTrigger value="verification" id="tab-verification" aria-controls="verification-panel">Verification</TabsTrigger>
+        {showAIProviders && <TabsTrigger value="ai-providers" id="tab-ai-providers" aria-controls="ai-providers-panel">AI Providers</TabsTrigger>}
       </TabsList>
     </Tabs>
   );

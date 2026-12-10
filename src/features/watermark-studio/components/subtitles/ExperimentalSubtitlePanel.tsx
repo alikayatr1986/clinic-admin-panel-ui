@@ -1,22 +1,27 @@
 import { useEffect, useRef, useState } from "react";
+import { ApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useStudioAIProviders } from "../../hooks/useStudioAIProviders";
 import { generateExperimentalSubtitles } from "../../services/experimental-subtitles.service";
 import type {
   ExperimentalSubtitleCue,
   ExperimentalSubtitlePanelProps,
+  StudioTranslationConnection,
 } from "../../types/watermark-studio.types";
 
 export function ExperimentalSubtitlePanel({
   file,
+  isReauthenticating = false,
   onSeek,
   onApply,
 }: ExperimentalSubtitlePanelProps) {
   const [token, setToken] = useState("");
   const [authorized, setAuthorized] = useState(false);
   const [asr, setAsr] = useState("turbo");
-  const [model, setModel] = useState("deepseek-v4.1-flash-1017");
+  const [selection, setSelection] = useState("");
+  const [model, setModel] = useState("");
   const [stage, setStage] = useState("");
   const [error, setError] = useState("");
   const [elapsed, setElapsed] = useState(0);
@@ -24,7 +29,27 @@ export function ExperimentalSubtitlePanel({
   const [cues, setCues] = useState<ExperimentalSubtitleCue[]>([]);
   const active = useRef<AbortController | null>(null);
 
+  const providers = useStudioAIProviders(!isReauthenticating);
+  const availableProviders = providers.isError ? [] : providers.data?.data ?? [];
+  const selected = availableProviders.find((provider) => `${provider.id}:${provider.revision}` === selection);
+  const connection: StudioTranslationConnection | null = selection === "legacy" && model
+    ? { provider: "legacy", model }
+    : selected ? { provider: "saved", id: selected.id, revision: selected.revision } : null;
+  const destination = selected ? selected.base_url : connection?.provider === "legacy"
+    ? "FreeModel and its upstream provider" : null;
+  const canGenerate = Boolean(connection && authorized && token && !busy && !isReauthenticating && (!providers.isFetching || selection === "legacy"));
+
   useEffect(() => () => active.current?.abort(), []);
+  useEffect(() => {
+    if (selection !== "legacy" && !selected) setAuthorized(false);
+  }, [selection, selected]);
+  useEffect(() => {
+    if (isReauthenticating) {
+      active.current?.abort();
+      setAuthorized(false);
+      setToken("");
+    }
+  }, [isReauthenticating]);
   useEffect(() => {
     if (!busy) return;
     const start = performance.now();
@@ -36,6 +61,8 @@ export function ExperimentalSubtitlePanel({
   }, [busy]);
 
   async function generate(cue?: ExperimentalSubtitleCue) {
+    if (!canGenerate || !connection || active.current) return;
+    setAuthorized(false);
     const controller = new AbortController();
     active.current = controller;
     setBusy(true);
@@ -50,7 +77,7 @@ export function ExperimentalSubtitlePanel({
         input,
         token,
         asr,
-        model,
+        connection,
         controller.signal,
         setStage,
         !!cue,
@@ -89,9 +116,7 @@ export function ExperimentalSubtitlePanel({
     >
       <h2 className="font-semibold">Automatic subtitles · Experimental</h2>
       <p className="text-sm text-muted-foreground">
-        Turkish → English. Video and audio stay on this computer. Turkish
-        transcript text is sent to FreeModel and its upstream provider. Use only
-        approved public or non-sensitive recordings.
+        Turkish → English. Video and audio stay on this computer. Translation sends transcript text to the selected provider. Use approved public or non-sensitive recordings.
       </p>
       <label className="block text-sm">
         Local session token
@@ -99,6 +124,7 @@ export function ExperimentalSubtitlePanel({
           type="password"
           autoComplete="off"
           value={token}
+          disabled={busy || isReauthenticating}
           onChange={(event) => setToken(event.target.value)}
         />
       </label>
@@ -108,38 +134,84 @@ export function ExperimentalSubtitlePanel({
           <select
             className="rounded-md border bg-background p-2"
             value={asr}
+            disabled={busy || isReauthenticating}
             onChange={(event) => setAsr(event.target.value)}
           >
             <option value="turbo">Whisper Turbo</option>
             <option value="large">Whisper Large-v3</option>
           </select>
         </label>
-        <label className="grid gap-1 text-sm">
-          Translation
+        <label className="grid min-w-0 gap-1 text-sm">
+          Translation provider
+          <select
+            className="min-w-0 max-w-full rounded-md border bg-background p-2"
+            value={selected || selection === "legacy" ? selection : ""}
+            disabled={busy || isReauthenticating}
+            onChange={(event) => {
+              setSelection(event.target.value);
+              setModel("");
+              setAuthorized(false);
+            }}
+          >
+            <option value="">Choose a provider</option>
+            {availableProviders.map((provider) => (
+              <option key={provider.id} value={`${provider.id}:${provider.revision}`}>
+                {provider.name} · {provider.model}
+              </option>
+            ))}
+            <option value="legacy">Legacy FreeModel</option>
+          </select>
+        </label>
+        {selection === "legacy" && <label className="grid gap-1 text-sm">
+          Legacy translation model
           <select
             className="rounded-md border bg-background p-2"
             value={model}
-            onChange={(event) => setModel(event.target.value)}
+            disabled={busy || isReauthenticating}
+            onChange={(event) => {
+              setModel(event.target.value);
+              setAuthorized(false);
+            }}
           >
-            <option value="deepseek-v4.1-flash-1017">
-              DeepSeek V4.1 Flash
-            </option>
+            <option value="">Choose a model</option>
+            <option value="claude-haiku-5.5">Claude Haiku 5.5</option>
+            <option value="deepseek-v4.1-flash-1017">DeepSeek V4.1 Flash</option>
             <option value="gpt-6-luna">GPT-6 Luna</option>
           </select>
-        </label>
+        </label>}
       </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" variant="outline" disabled={busy || providers.isFetching || isReauthenticating} onClick={() => {
+          setAuthorized(false);
+          void providers.refetch();
+        }}>Refresh providers</Button>
+        {providers.isFetching && <p role="status" className="text-sm">Checking saved providers…</p>}
+        {providers.isError && <p role="alert" className="text-sm">
+          {providers.error instanceof ApiError && providers.error.status === 404
+            ? "Saved provider connections are unavailable for this launch."
+            : "Could not load saved providers. Refresh and try again."}
+        </p>}
+        {providers.isSuccess && availableProviders.length === 0 && <p className="text-sm">
+          Activate a verified connection in AI Provider Settings to use it here.
+        </p>}
+      </div>
+      {selection && selection !== "legacy" && !selected && !providers.isFetching && <p role="alert" className="text-sm">
+        The selected revision is unavailable. Choose a provider again.
+      </p>}
+      {destination && <p className="break-words text-sm">Transcript destination: {destination}.</p>}
       <label className="flex gap-2 text-sm">
         <input
           type="checkbox"
-          checked={authorized}
+          checked={Boolean(connection && authorized)}
+          disabled={!connection || busy || isReauthenticating}
           onChange={(event) => setAuthorized(event.target.checked)}
         />
-        I authorize sending this non-sensitive transcript for translation.
+        I authorize sending this non-sensitive transcript to the selected destination for this request.
       </label>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button
           type="button"
-          disabled={busy || !authorized || !token}
+          disabled={!canGenerate}
           onClick={() => void generate()}
         >
           {error ? "Retry generation" : "Generate English subtitles"}
@@ -227,7 +299,7 @@ export function ExperimentalSubtitlePanel({
             <Button
               type="button"
               variant="outline"
-              disabled={busy || !authorized || !token}
+              disabled={!canGenerate}
               onClick={() => void generate(cue)}
             >
               Regenerate translation

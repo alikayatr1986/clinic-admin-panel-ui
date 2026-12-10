@@ -12,6 +12,12 @@ Vite runs on port 5174 and proxies `/admin/api/*` to `API_BASE_URL` (default `ht
 
 For production, serve the built SPA at `/admin/*` with an index fallback for page routes (including `/admin/leads`, `/admin/leads/{id}`, `/admin/blogs/{id}` and `/admin/blogs/{id}/preview`), and forward `/admin/api/*` to Go before the SPA fallback. The Go service currently also has legacy HTML `/admin` routes, so the reverse proxy must send page requests to the SPA and API requests to Go. Use HTTPS so Go can set Secure cookies. All admin documents/API responses must send `Cache-Control: no-store`, `X-Robots-Tag: noindex, nofollow`, and `Referrer-Policy: no-referrer`; configure these on the production SPA host too. Vite development/preview and the Go admin router set these headers. The SPA has robots/referrer metadata as well; authentication protects preview content.
 
+## Experimental Studio translation
+
+Use a loopback Vite launch with `VITE_WATERMARK_EXPERIMENT=1`, the existing `WATERMARK_EXPERIMENT_TOKEN`, and local Whisper paths. For saved connections, configure the same dedicated `WATERMARK_PROVIDER_BRIDGE_TOKEN` of at least 24 characters in the Go and Vite process environments. Keep that token server-side without a `VITE_` prefix. Go also needs its loopback AI Provider Settings configuration and any approved custom HTTPS origins.
+
+In **Settings → AI Providers**, test and activate a connection. In **Watermark Studio**, refresh providers, select the connection, and authorize the transcript destination before each generation or cue retry. Refreshing picks up active connection changes. Saved-provider jobs accept up to 60 recognized cues. Choosing **Legacy FreeModel** uses the existing local FreeModel configuration.
+
 ## Checks
 
 `pnpm build` type checks and bundles the app. `pnpm test` covers the API transport, authentication, gallery browsing, and case editing. The `/admin/gallery` view loads a bounded server page and keeps status, procedure, timeframe, and page in the URL. Create a private draft at `/admin/gallery/new`, then edit its combined image, consent reference, metadata, and bilingual descriptions at `/admin/gallery/:id`. Preview and publication controls use the Go API's current revision and validation gates. Story 14 adds consent withdrawal and delete controls.

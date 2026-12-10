@@ -9,6 +9,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig(({ mode }) => ({
   base: '/admin/',
+  cacheDir: process.env.WATERMARK_VITE_CACHE_DIR,
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
