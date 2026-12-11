@@ -23,6 +23,32 @@ describe('admin data router', () => {
     expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
     router.dispose();
   });
+
+  it('passes the authenticated session capability to Settings', async () => {
+    vi.spyOn(authApi, 'session').mockResolvedValue({
+      data: {
+        username: 'admin',
+        role: 'admin',
+        expires_at: '2030-01-01',
+        ai_provider_settings_enabled: true,
+      },
+    });
+    const request = vi.spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => Response.json({ data: [] }));
+    const routes = [{ element: <NavigationBoundary />, children: [{ element: <AdminApp />, children: adminRouteContracts }] }];
+    const router = createMemoryRouter(routes, { basename: '/admin', initialEntries: ['/admin/settings'] });
+    try {
+      render(<RouterProvider router={router} />);
+      const tab = await screen.findByRole('tab', { name: 'AI Providers' });
+      const providerReads = () => request.mock.calls.filter(([url]) => url === '/admin/api/settings/ai-providers');
+      expect(providerReads()).toHaveLength(0);
+      await userEvent.setup().click(tab);
+      await screen.findByText('No AI providers saved yet.');
+      expect(providerReads()).toHaveLength(1);
+    } finally {
+      router.dispose();
+    }
+  });
   it('keeps a dirty draft and URL when browser back is declined', async () => {
     window.history.replaceState({}, '', '/admin/');
     vi.spyOn(authApi, 'session').mockResolvedValue({ data: { username: 'staff', role: 'staff', expires_at: '2030-01-01' } });

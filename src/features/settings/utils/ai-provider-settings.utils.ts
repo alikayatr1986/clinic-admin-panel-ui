@@ -49,10 +49,6 @@ export const AI_PROVIDER_ACTIONS = {
   },
 };
 
-export function isAIProviderSettingsAvailable(hostname: string): boolean {
-  return hostname === 'localhost' || hostname === '[::1]' || /^127(?:\.\d{1,3}){3}$/.test(hostname);
-}
-
 export function parseAIProviderURL(baseUrl: string): URL | undefined {
   try {
     return new URL(baseUrl);

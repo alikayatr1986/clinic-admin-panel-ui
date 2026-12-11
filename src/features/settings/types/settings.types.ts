@@ -122,6 +122,7 @@ export interface ActivationAttestationDialogProps {
 }
 
 export interface SettingsPageProps {
+  aiProviderSettingsEnabled?: boolean;
   role?: 'admin' | 'staff';
   onExpired?: () => void;
   registerBlocker?: (blocker: (() => boolean) | null) => void;

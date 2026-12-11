@@ -114,7 +114,7 @@ describe('SettingsPage', () => {
     const request = stubSettingsRequests();
     const user = userEvent.setup();
     const registerBlocker = vi.fn();
-    renderWithClient(<SettingsPage role="admin" registerBlocker={registerBlocker} />);
+    renderWithClient(<SettingsPage role="admin" aiProviderSettingsEnabled registerBlocker={registerBlocker} />);
     expect(request.mock.calls.some(([path]) => path === providersPath)).toBe(false);
 
     const tab = screen.getByRole('tab', { name: 'AI Providers' });
@@ -144,22 +144,26 @@ describe('SettingsPage', () => {
   it.each([
     ['staff', true],
     ['admin', false],
-  ] as const)('does not expose or load providers for %s when DEV is %s', (role, dev) => {
-    vi.stubEnv('DEV', dev);
+    ['admin', undefined],
+  ] as const)('hides and does not load providers for %s with capability %s', (role, enabled) => {
     const request = stubSettingsRequests();
-    renderWithClient(<SettingsPage role={role} />);
+    renderWithClient(<SettingsPage role={role} aiProviderSettingsEnabled={enabled} />);
     expect(screen.queryByRole('tab', { name: 'AI Providers' })).not.toBeInTheDocument();
     expect(request.mock.calls.some(([path]) => path === providersPath)).toBe(false);
   });
 
-  it('does not expose or load providers from a non-loopback development hostname', () => {
+  it('uses the server capability on a non-loopback host in production mode', async () => {
     const previousUrl = window.location.href;
-    jsdom.reconfigure({ url: 'http://clinic.example.test/admin/settings' });
+    jsdom.reconfigure({ url: 'https://clinic.example.test/admin/settings' });
+    vi.stubEnv('DEV', false);
     try {
       const request = stubSettingsRequests();
-      renderWithClient(<SettingsPage role="admin" />);
-      expect(screen.queryByRole('tab', { name: 'AI Providers' })).not.toBeInTheDocument();
+      const user = userEvent.setup();
+      renderWithClient(<SettingsPage role="admin" aiProviderSettingsEnabled />);
       expect(request.mock.calls.some(([path]) => path === providersPath)).toBe(false);
+      await user.click(screen.getByRole('tab', { name: 'AI Providers' }));
+      await screen.findByText('No AI providers saved yet.');
+      expect(request.mock.calls.some(([path]) => path === providersPath)).toBe(true);
     } finally {
       jsdom.reconfigure({ url: previousUrl });
     }
@@ -172,7 +176,7 @@ describe('SettingsPage', () => {
     const onExpired = vi.fn();
     const page = (suspended: boolean) => <QueryClientProvider client={client}>
       <AdminSessionSuspendedContext.Provider value={suspended}>
-        <SettingsPage role="admin" onExpired={onExpired} />
+        <SettingsPage role="admin" aiProviderSettingsEnabled onExpired={onExpired} />
       </AdminSessionSuspendedContext.Provider>
     </QueryClientProvider>;
     const { rerender } = render(page(false));
@@ -201,4 +205,3 @@ describe('SettingsPage', () => {
     expect(request.mock.calls.length).toBeGreaterThan(requestsBeforeResume);
   });
 });
-

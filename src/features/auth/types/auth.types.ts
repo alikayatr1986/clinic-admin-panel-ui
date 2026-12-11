@@ -2,6 +2,7 @@ export interface AdminSession {
   username: string;
   role: 'admin' | 'staff';
   expires_at: string;
+  ai_provider_settings_enabled?: boolean;
 }
 
 export interface LoginCredentials {

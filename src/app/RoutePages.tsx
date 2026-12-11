@@ -27,7 +27,12 @@ export function NotFoundRoute() {
 }
 export function SettingsRoute() {
   const c = useRoute();
-  return <SettingsPage role={c.session.role} onExpired={c.onExpired} registerBlocker={c.registerBlocker} />;
+  return <SettingsPage
+    role={c.session.role}
+    aiProviderSettingsEnabled={c.session.ai_provider_settings_enabled}
+    onExpired={c.onExpired}
+    registerBlocker={c.registerBlocker}
+  />;
 }
 export function BlogListRoute() {
   const c = useRoute();

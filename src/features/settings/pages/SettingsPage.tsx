@@ -12,7 +12,6 @@ import { VerificationSettings } from '../components/VerificationSettings';
 import { SettingsTabs } from '../components/SettingsTabs';
 import { TimeframeFormDialog } from '../components/TimeframeFormDialog';
 import { TimeframeSettingsTable } from '../components/TimeframeSettingsTable';
-import { isAIProviderSettingsAvailable } from '../utils/ai-provider-settings.utils';
 import {
   useCreateProcedureMutation,
   useProcedureActionMutation,
@@ -38,9 +37,14 @@ import type {
   UpdateTimeframeInput,
 } from '../types/settings.types';
 
-export function SettingsPage({ role = 'admin', onExpired, registerBlocker }: SettingsPageProps) {
+export function SettingsPage({
+  role = 'admin',
+  aiProviderSettingsEnabled,
+  onExpired,
+  registerBlocker,
+}: SettingsPageProps) {
   const isAdmin = role === 'admin';
-  const showAIProviders = import.meta.env.DEV && isAdmin && isAIProviderSettingsAvailable(window.location.hostname);
+  const showAIProviders = isAdmin && aiProviderSettingsEnabled === true;
   const suspended = useAdminSessionSuspended();
   const [selectedTab, setSelectedTab] = useState<SettingsTabKey>('timeframes');
   const [openedAIProviders, setOpenedAIProviders] = useState(false);
@@ -344,4 +348,3 @@ export function SettingsPage({ role = 'admin', onExpired, registerBlocker }: Set
     </section>
   );
 }
-
