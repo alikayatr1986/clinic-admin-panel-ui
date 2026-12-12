@@ -202,6 +202,9 @@ export function WatermarkStudioRoute() {
     <p role="alert">Access denied. Administrator access is required.</p>
   ) : (
     <WatermarkStudioPage
+      productionAIEnabled={c.session.studio_ai_enabled === true}
+      productionTranslationEnabled={c.session.studio_ai_translation_enabled === true}
+      onExpired={c.onExpired}
       registerBlocker={c.registerBlocker}
       isReauthenticating={isReauthenticating}
     />

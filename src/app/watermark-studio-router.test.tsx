@@ -39,10 +39,33 @@ describe('protected watermark studio route', () => {
     expect(await screen.findByRole('heading', { name: 'Watermark Studio' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Media library' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Live preview' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Auto subtitles' })).not.toBeInTheDocument();
     expect(screen.getByText(/Keep this signed-in tab open for offline SRT work/)).toBeInTheDocument();
 
     const navLinks = screen.getAllByRole('link', { name: 'Watermark Studio' });
     expect(navLinks.some((link) => link.getAttribute('aria-current') === 'page')).toBe(true);
+    router.dispose();
+  });
+
+  it('retries the production catalog and displays the saved model and destination', async () => {
+    vi.spyOn(authApi, 'session').mockResolvedValue({
+      data: { username: 'clinic-admin', role: 'admin', expires_at: '2030-01-01', studio_ai_enabled: true },
+    });
+    const request = vi.fn()
+      .mockResolvedValueOnce(Response.json({ error: { code: 'SERVICE_UNAVAILABLE' } }, { status: 503 }))
+      .mockResolvedValueOnce(Response.json({
+        data: [{ id: 'fixture', revision: 1, name: 'Fixture provider', model: 'fixture-model', base_url: 'https://example.com/v1' }],
+      }));
+    vi.stubGlobal('fetch', request);
+
+    const router = mountAt('/admin/watermark-studio');
+    const retry = await screen.findByRole('button', { name: 'Retry saved models' });
+    await userEvent.click(retry);
+    expect(await screen.findByText('Fixture provider')).toBeInTheDocument();
+    expect(screen.getByText('fixture-model')).toBeInTheDocument();
+    expect(screen.getByText('https://example.com/v1')).toBeInTheDocument();
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(request.mock.calls[0][0]).toBe('/admin/api/studio/production/ai-providers');
     router.dispose();
   });
 

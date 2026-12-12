@@ -5,7 +5,8 @@ COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . ./
 COPY fixtures/blog-body-conformance.json /app/fixtures/blog-body-conformance.json
-RUN pnpm build
+ARG VITE_STUDIO_ASR_QUALIFIED=0
+RUN VITE_STUDIO_ASR_QUALIFIED="$VITE_STUDIO_ASR_QUALIFIED" pnpm build
 
 FROM nginx:1.29-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf

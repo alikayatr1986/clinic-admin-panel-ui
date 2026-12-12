@@ -8,17 +8,27 @@ import { BrandingControlsPanel } from './branding/BrandingControlsPanel';
 import { MediaLibraryPanel } from './media-library/MediaLibraryPanel';
 import { PreviewStage } from './preview/PreviewStage';
 import { ExperimentalSubtitlePanel } from './subtitles/ExperimentalSubtitlePanel';
+import { ProductionSubtitleCatalog } from './subtitles/ProductionSubtitleCatalog';
+import { LocalRecognitionPanel } from './subtitles/LocalRecognitionPanel';
 import { SubtitlePanel } from './subtitles/SubtitlePanel';
 
 export function WatermarkStudioPage({
   registerBlocker,
+  productionAIEnabled = false,
+  productionTranslationEnabled = false,
+  onExpired,
   isReauthenticating = false,
 }: WatermarkStudioPageProps) {
   const studio = useWatermarkStudio(registerBlocker, isReauthenticating);
   const [previewError, setPreviewError] = useState<string | null>(null);
 
   const canExportPhoto = studio.selectedItem?.kind === 'image';
+  const localRecognitionEnabled = import.meta.env.VITE_STUDIO_ASR_QUALIFICATION === '1' &&
+    ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+  const runtimeQualified = import.meta.env.VITE_STUDIO_ASR_QUALIFIED === '1' || localRecognitionEnabled;
   const isVideoSelected = studio.selectedItem?.kind === 'video';
+  const productionWorkflowReady = productionAIEnabled && productionTranslationEnabled;
+  const selectedVideo = isVideoSelected ? studio.selectedItem : null;
 
   return (
     <section aria-label="Watermark Studio workspace" className="mt-6 space-y-4">
@@ -29,7 +39,7 @@ export function WatermarkStudioPage({
             Keep this signed-in tab open for offline SRT work. Opening or reloading Studio requires a live admin session.
           </p>
         </div>
-        <Badge variant="secondary">On-device · No server uploads</Badge>
+        <Badge variant="secondary">Media stays on this device</Badge>
       </div>
 
       {previewError && (
@@ -143,7 +153,30 @@ export function WatermarkStudioPage({
         />
       </div>
 
-      {import.meta.env.DEV && import.meta.env.VITE_WATERMARK_EXPERIMENT === '1' &&
+      {productionAIEnabled && (
+        <ProductionSubtitleCatalog
+          items={studio.items}
+          onExpired={onExpired}
+          suspended={isReauthenticating}
+          unavailableReason={!productionTranslationEnabled
+            ? 'Translation is unavailable on this deployment.'
+            : undefined}
+          workflow={productionWorkflowReady && selectedVideo ? {
+            video: selectedVideo,
+            recognitionEnabled: runtimeQualified,
+            onSeek: (timeMs) => studio.seekToCue(selectedVideo.id, timeMs),
+            onApply: (cues) => {
+              const { hasUnsavedEdits, pendingImport } = studio.selectedSubtitleState;
+              if ((hasUnsavedEdits || pendingImport) && !window.confirm('Replace this subtitle track and discard the unfinished subtitle edits or SRT import?')) {
+                return undefined;
+              }
+              return studio.applyExperimentalCues(selectedVideo.id, cues);
+            },
+          } : undefined}
+        />
+      )}
+
+      {!productionWorkflowReady && import.meta.env.DEV && import.meta.env.VITE_WATERMARK_EXPERIMENT === '1' &&
         studio.selectedItem?.kind === 'video' && (
           <ExperimentalSubtitlePanel
             key={studio.selectedItem.id}
@@ -153,6 +186,14 @@ export function WatermarkStudioPage({
             onApply={(cues) => studio.applyExperimentalCues(studio.selectedItem!.id, cues)}
           />
         )}
+
+      {localRecognitionEnabled && !productionWorkflowReady && !isReauthenticating && studio.selectedItem?.kind === 'video' && (
+        <LocalRecognitionPanel
+          key={studio.selectedItem.id}
+          video={studio.selectedItem}
+          onSeek={(timeMs) => studio.seekToCue(studio.selectedItem!.id, timeMs)}
+        />
+      )}
 
       {isVideoSelected && studio.selectedItem && (
         <SubtitlePanel

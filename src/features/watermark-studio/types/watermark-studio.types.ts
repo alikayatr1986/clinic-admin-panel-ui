@@ -105,6 +105,9 @@ export interface OutputFormatConfig {
 }
 
 export interface WatermarkStudioPageProps {
+  productionAIEnabled?: boolean;
+  productionTranslationEnabled?: boolean;
+  onExpired?: () => void;
   registerBlocker?: (blocker: (() => boolean) | null) => void;
   isReauthenticating?: boolean;
 }
@@ -453,4 +456,29 @@ export interface ExperimentalSubtitlePanelProps {
   file: File;
   onSeek: (timeMs: number) => void;
   onApply: (cues: ExperimentalSubtitleCue[]) => boolean;
+}
+
+export interface LocalRecognitionDraft {
+  cues: SubtitleCue[] | null;
+  setCues: (update: (current: SubtitleCue[] | null) => SubtitleCue[] | null) => void;
+}
+
+export interface LocalRecognitionControlsProps {
+  showRecognition?: boolean;
+  job: {
+    cues: SubtitleCue[] | null;
+    running: boolean;
+    message: string;
+    ineligible: string | null;
+    recognize: () => Promise<void>;
+    cancel: () => void;
+    editCue: (id: string, text: string) => void;
+  };
+  disabled?: boolean;
+  onSeek: (timeMs: number) => void;
+}
+
+export interface LocalRecognitionPanelProps {
+  video: MediaItem;
+  onSeek: (timeMs: number) => void;
 }

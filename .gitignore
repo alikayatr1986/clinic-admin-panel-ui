@@ -1,3 +1,9 @@
 node_modules/
 dist/
 .env.local
+
+.DS_Store
+# Pinned local speech qualification assets
+/public/studio-asr/ffmpeg/
+/public/studio-asr/runtime/
+/public/studio-asr/models/

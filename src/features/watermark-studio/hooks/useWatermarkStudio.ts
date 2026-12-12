@@ -768,11 +768,12 @@ export function useWatermarkStudio(
     const ids = new Set(generated.map((cue) => cue.id));
     if (ids.size !== generated.length || generated.some((cue, index) =>
       !cue.id || !cue.en.trim() || !cue.tr.trim() ||
+      cue.en.replace(/\r\n?/g, '\n').trim().split('\n').some((line) => !line.trim()) ||
       !Number.isSafeInteger(cue.start_ms) || !Number.isSafeInteger(cue.end_ms) ||
       cue.start_ms < (generated[index - 1]?.end_ms ?? 0) ||
       cue.end_ms <= cue.start_ms || cue.end_ms > durationMs)) return false;
     const cues = toSubtitleSegments(generated.map((cue) => ({
-      id: cue.id, startMs: cue.start_ms, endMs: cue.end_ms, text: cue.en.trim(),
+      id: cue.id, startMs: cue.start_ms, endMs: cue.end_ms, text: cue.en.replace(/\r\n?/g, '\n').trim(),
     }))).map((cue, index) => ({
       ...cue,
       sourceText: generated[index].tr,
