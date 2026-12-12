@@ -141,14 +141,14 @@ it('authorizes the exact saved revision, edits and retries one cue, and applies 
 it('cancels a local SRT read on session suspension and discards the late result', async () => {
   const video: MediaItem = {
     id: 'video', kind: 'video', file: new File(['synthetic'], 'test.mp4'),
-    url: 'blob:synthetic', element: document.createElement('video'), duration: 5, width: 640, height: 360,
+    url: 'blob:synthetic', element: document.createElement('video'), duration: 43, width: 640, height: 360,
   };
   const draft: ProductionSubtitleDraft = { source: null, review: [] };
   const updateDraft = vi.fn();
   const client = new QueryClient();
-  const view = (suspended: boolean) => (
+  const view = (suspended: boolean, duration = video.duration) => (
     <QueryClientProvider client={client}>
-      <ProductionSubtitleWorkflow video={video} providers={[]} checkingProviders={false}
+      <ProductionSubtitleWorkflow video={{ ...video, duration }} providers={[]} checkingProviders={false}
         suspended={suspended} onSeek={vi.fn()} onApply={vi.fn()} refreshProviders={vi.fn()}
         draft={draft} updateDraft={updateDraft} />
     </QueryClientProvider>
@@ -160,6 +160,7 @@ it('cancels a local SRT read on session suspension and discards the late result'
     value: () => new Promise<ArrayBuffer>((resolve) => { finish = resolve; }),
   });
   const input = screen.getByLabelText('Import Turkish SRT for translation');
+  expect(input).toBeEnabled();
   await userEvent.upload(input, file);
   expect(await screen.findByText('Reading Turkish subtitles…')).toBeVisible();
   rerender(view(true));
@@ -168,4 +169,9 @@ it('cancels a local SRT read on session suspension and discards the late result'
   rerender(view(false));
   await waitFor(() => expect(input).toBeEnabled());
   expect(updateDraft).not.toHaveBeenCalled();
+
+  rerender(view(false, 120));
+  expect(input).toBeEnabled();
+  rerender(view(false, 120.001));
+  expect(input).toBeDisabled();
 });

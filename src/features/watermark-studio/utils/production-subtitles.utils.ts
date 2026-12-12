@@ -1,7 +1,7 @@
 import type { StudioCueTranslation } from '../types/production-subtitles.types';
 import type { StudioAIProvider, SubtitleCue } from '../types/watermark-studio.types';
 
-export const STUDIO_TRANSLATION_MAX_SECONDS = 30;
+export const STUDIO_TRANSLATION_MAX_SECONDS = 120;
 
 export function studioProviderKey(provider: StudioAIProvider) {
   return JSON.stringify([provider.id, provider.revision, provider.base_url, provider.model]);
