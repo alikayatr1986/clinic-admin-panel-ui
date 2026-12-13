@@ -27,12 +27,14 @@ export function NotFoundRoute() {
 }
 export function SettingsRoute() {
   const c = useRoute();
-  return <SettingsPage
-    role={c.session.role}
-    aiProviderSettingsEnabled={c.session.ai_provider_settings_enabled}
-    onExpired={c.onExpired}
-    registerBlocker={c.registerBlocker}
-  />;
+  return (
+    <SettingsPage
+      role={c.session.role}
+      aiProviderSettingsEnabled={c.session.ai_provider_settings_enabled}
+      onExpired={c.onExpired}
+      registerBlocker={c.registerBlocker}
+    />
+  );
 }
 export function BlogListRoute() {
   const c = useRoute();
@@ -203,7 +205,9 @@ export function WatermarkStudioRoute() {
   ) : (
     <WatermarkStudioPage
       productionAIEnabled={c.session.studio_ai_enabled === true}
-      productionTranslationEnabled={c.session.studio_ai_translation_enabled === true}
+      productionTranslationEnabled={
+        c.session.studio_ai_translation_enabled === true
+      }
       onExpired={c.onExpired}
       registerBlocker={c.registerBlocker}
       isReauthenticating={isReauthenticating}

@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
+    "prepare:studio-asr": "node scripts/prepare-studio-asr-assets.mjs",
     "preview": "vite preview",
     "test": "vitest run"
   },

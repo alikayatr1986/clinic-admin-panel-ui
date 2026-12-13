@@ -4,3 +4,6 @@ dist
 .env
 .env.*
 *.log
+/public/studio-asr/ffmpeg/
+/public/studio-asr/models/
+/public/studio-asr/runtime/

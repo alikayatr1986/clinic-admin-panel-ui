@@ -3,9 +3,11 @@ WORKDIR /app/admin-panel-frontend
 RUN corepack enable
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
+COPY scripts/prepare-studio-asr-assets.mjs scripts/prepare-studio-asr-assets.mjs
+ARG VITE_STUDIO_ASR_QUALIFIED=0
+RUN if [ "$VITE_STUDIO_ASR_QUALIFIED" = "1" ]; then pnpm prepare:studio-asr; fi
 COPY . ./
 COPY fixtures/blog-body-conformance.json /app/fixtures/blog-body-conformance.json
-ARG VITE_STUDIO_ASR_QUALIFIED=0
 RUN VITE_STUDIO_ASR_QUALIFIED="$VITE_STUDIO_ASR_QUALIFIED" pnpm build
 
 FROM nginx:1.29-alpine

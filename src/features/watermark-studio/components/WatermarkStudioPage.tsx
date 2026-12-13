@@ -1,16 +1,16 @@
-import { useState } from 'react';
-import { ShieldCheck, X } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { useWatermarkStudio } from '../hooks/useWatermarkStudio';
-import type { WatermarkStudioPageProps } from '../types/watermark-studio.types';
-import { BrandingControlsPanel } from './branding/BrandingControlsPanel';
-import { MediaLibraryPanel } from './media-library/MediaLibraryPanel';
-import { PreviewStage } from './preview/PreviewStage';
-import { ExperimentalSubtitlePanel } from './subtitles/ExperimentalSubtitlePanel';
-import { ProductionSubtitleCatalog } from './subtitles/ProductionSubtitleCatalog';
-import { LocalRecognitionPanel } from './subtitles/LocalRecognitionPanel';
-import { SubtitlePanel } from './subtitles/SubtitlePanel';
+import { useState } from "react";
+import { ShieldCheck, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { useWatermarkStudio } from "../hooks/useWatermarkStudio";
+import type { WatermarkStudioPageProps } from "../types/watermark-studio.types";
+import { BrandingControlsPanel } from "./branding/BrandingControlsPanel";
+import { MediaLibraryPanel } from "./media-library/MediaLibraryPanel";
+import { PreviewStage } from "./preview/PreviewStage";
+import { ExperimentalSubtitlePanel } from "./subtitles/ExperimentalSubtitlePanel";
+import { ProductionSubtitleCatalog } from "./subtitles/ProductionSubtitleCatalog";
+import { LocalRecognitionPanel } from "./subtitles/LocalRecognitionPanel";
+import { SubtitlePanel } from "./subtitles/SubtitlePanel";
 
 export function WatermarkStudioPage({
   registerBlocker,
@@ -22,19 +22,24 @@ export function WatermarkStudioPage({
   const studio = useWatermarkStudio(registerBlocker, isReauthenticating);
   const [previewError, setPreviewError] = useState<string | null>(null);
 
-  const canExportPhoto = studio.selectedItem?.kind === 'image';
-  const localRecognitionEnabled = import.meta.env.VITE_STUDIO_ASR_QUALIFICATION === '1' &&
-    ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
-  const runtimeQualified = import.meta.env.VITE_STUDIO_ASR_QUALIFIED === '1' || localRecognitionEnabled;
-  const isVideoSelected = studio.selectedItem?.kind === 'video';
-  const productionWorkflowReady = productionAIEnabled && productionTranslationEnabled;
+  const canExportPhoto = studio.selectedItem?.kind === "image";
+  const localRecognitionEnabled =
+    import.meta.env.VITE_STUDIO_ASR_QUALIFICATION === "1" &&
+    ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
+  const runtimeQualified = import.meta.env.VITE_STUDIO_ASR_QUALIFIED === "1" || localRecognitionEnabled;
+  const isVideoSelected = studio.selectedItem?.kind === "video";
+  const productionWorkflowReady =
+    productionAIEnabled && productionTranslationEnabled;
   const selectedVideo = isVideoSelected ? studio.selectedItem : null;
 
   return (
     <section aria-label="Watermark Studio workspace" className="mt-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-slate-50/70 px-4 py-3 text-xs text-slate-700">
         <div className="flex items-center gap-2">
-          <ShieldCheck aria-hidden="true" className="size-4 shrink-0 text-primary" />
+          <ShieldCheck
+            aria-hidden="true"
+            className="size-4 shrink-0 text-primary"
+          />
           <p>
             Keep this signed-in tab open for offline SRT work. Opening or reloading Studio requires a live admin session.
           </p>
@@ -89,7 +94,9 @@ export function WatermarkStudioPage({
           logoSettings={studio.logoSettings}
           iconSettings={studio.iconSettings}
           exportFormat={studio.exportFormat}
-          subtitleState={isVideoSelected ? studio.selectedSubtitleState : undefined}
+          subtitleState={
+            isVideoSelected ? studio.selectedSubtitleState : undefined
+          }
           seekRequest={studio.seekRequest}
           onPreviewError={setPreviewError}
         />
@@ -158,60 +165,92 @@ export function WatermarkStudioPage({
           items={studio.items}
           onExpired={onExpired}
           suspended={isReauthenticating}
-          unavailableReason={!productionTranslationEnabled
-            ? 'Translation is unavailable on this deployment.'
-            : undefined}
-          workflow={productionWorkflowReady && selectedVideo ? {
-            video: selectedVideo,
-            recognitionEnabled: runtimeQualified,
-            onSeek: (timeMs) => studio.seekToCue(selectedVideo.id, timeMs),
-            onApply: (cues) => {
-              const { hasUnsavedEdits, pendingImport } = studio.selectedSubtitleState;
-              if ((hasUnsavedEdits || pendingImport) && !window.confirm('Replace this subtitle track and discard the unfinished subtitle edits or SRT import?')) {
-                return undefined;
-              }
-              return studio.applyExperimentalCues(selectedVideo.id, cues);
-            },
-          } : undefined}
+          unavailableReason={
+            !productionTranslationEnabled
+              ? "Translation is unavailable on this deployment."
+              : undefined
+          }
+          workflow={
+            productionWorkflowReady && selectedVideo
+              ? {
+                  video: selectedVideo,
+                  recognitionEnabled: runtimeQualified,
+                  onSeek: (timeMs) =>
+                    studio.seekToCue(selectedVideo.id, timeMs),
+                  onApply: (cues) => {
+                    const { hasUnsavedEdits, pendingImport } =
+                      studio.selectedSubtitleState;
+                    if (
+                      (hasUnsavedEdits || pendingImport) &&
+                      !window.confirm(
+                        "Replace this subtitle track and discard the unfinished subtitle edits or SRT import?",
+                      )
+                    ) {
+                      return undefined;
+                    }
+                    return studio.applyExperimentalCues(selectedVideo.id, cues);
+                  },
+                }
+              : undefined
+          }
         />
       )}
 
-      {!productionWorkflowReady && import.meta.env.DEV && import.meta.env.VITE_WATERMARK_EXPERIMENT === '1' &&
-        studio.selectedItem?.kind === 'video' && (
+      {!productionWorkflowReady &&
+        import.meta.env.DEV &&
+        import.meta.env.VITE_WATERMARK_EXPERIMENT === "1" &&
+        studio.selectedItem?.kind === "video" && (
           <ExperimentalSubtitlePanel
             key={studio.selectedItem.id}
             file={studio.selectedItem.file}
             isReauthenticating={isReauthenticating}
-            onSeek={(timeMs) => studio.seekToCue(studio.selectedItem!.id, timeMs)}
-            onApply={(cues) => studio.applyExperimentalCues(studio.selectedItem!.id, cues)}
+            onSeek={(timeMs) =>
+              studio.seekToCue(studio.selectedItem!.id, timeMs)
+            }
+            onApply={(cues) =>
+              studio.applyExperimentalCues(studio.selectedItem!.id, cues)
+            }
           />
         )}
 
-      {localRecognitionEnabled && !productionWorkflowReady && !isReauthenticating && studio.selectedItem?.kind === 'video' && (
-        <LocalRecognitionPanel
-          key={studio.selectedItem.id}
-          video={studio.selectedItem}
-          onSeek={(timeMs) => studio.seekToCue(studio.selectedItem!.id, timeMs)}
-        />
-      )}
+      {localRecognitionEnabled &&
+        !productionWorkflowReady &&
+        !isReauthenticating &&
+        studio.selectedItem?.kind === "video" && (
+          <LocalRecognitionPanel
+            key={studio.selectedItem.id}
+            video={studio.selectedItem}
+            onSeek={(timeMs) =>
+              studio.seekToCue(studio.selectedItem!.id, timeMs)
+            }
+          />
+        )}
 
       {isVideoSelected && studio.selectedItem && (
         <SubtitlePanel
           videoItem={studio.selectedItem}
           subtitleState={studio.selectedSubtitleState}
           qualityWarnings={studio.selectedSubtitleWarnings}
-          onImportSrt={(file) => studio.importSrtFile(studio.selectedItem!.id, file)}
-          onConfirmImport={() => studio.confirmSrtImport(studio.selectedItem!.id)}
+          onImportSrt={(file) =>
+            studio.importSrtFile(studio.selectedItem!.id, file)
+          }
+          onConfirmImport={() =>
+            studio.confirmSrtImport(studio.selectedItem!.id)
+          }
           onCancelImport={() => studio.cancelSrtImport(studio.selectedItem!.id)}
           onDownloadSrt={() => studio.downloadSrt(studio.selectedItem!.id)}
-          onDismissError={() => studio.dismissSubtitleError(studio.selectedItem!.id)}
+          onDismissError={() =>
+            studio.dismissSubtitleError(studio.selectedItem!.id)
+          }
           onToggleEnabled={(enabled) =>
             studio.toggleSubtitlesEnabled(studio.selectedItem!.id, enabled)
           }
           onUpdateStyle={(patch) =>
             studio.updateSubtitleStyle(studio.selectedItem!.id, patch)
           }
-          onResetStyle={() => studio.resetSubtitleStyle(studio.selectedItem!.id)}
+          onResetStyle={() =>
+            studio.resetSubtitleStyle(studio.selectedItem!.id)
+          }
           onAddCue={() => studio.addCueDraft(studio.selectedItem!.id)}
           onUpdateCueDraft={(cueId, patch) =>
             studio.updateCueDraft(studio.selectedItem!.id, cueId, patch)
@@ -226,7 +265,9 @@ export function WatermarkStudioPage({
             studio.mergeCueDraftNext(studio.selectedItem!.id, cueId)
           }
           onApplyCueEdits={() => studio.applyCueEdits(studio.selectedItem!.id)}
-          onDiscardCueEdits={() => studio.discardCueEdits(studio.selectedItem!.id)}
+          onDiscardCueEdits={() =>
+            studio.discardCueEdits(studio.selectedItem!.id)
+          }
           onSeekToCue={(timeMs) =>
             studio.seekToCue(studio.selectedItem!.id, timeMs)
           }
