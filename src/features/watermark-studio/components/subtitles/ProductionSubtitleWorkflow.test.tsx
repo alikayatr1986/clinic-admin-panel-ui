@@ -25,13 +25,19 @@ it('authorizes the exact saved revision, edits and retries one cue, and applies 
     url: 'blob:synthetic', element: document.createElement('video'), duration: 5, width: 640, height: 360,
   };
   vi.stubGlobal('isSecureContext', true);
+  let noSpeech = false;
+  let delayRecognition = false;
+  let completeRecognition: (() => void) | undefined;
+  let checkingProviders = false;
   vi.stubGlobal('Worker', class {
     onmessage?: (message: MessageEvent) => void;
     postMessage() {
-      queueMicrotask(() => this.onmessage?.(new MessageEvent('message', { data: { chunks: [
+      const complete = () => this.onmessage?.(new MessageEvent('message', { data: { chunks: noSpeech ? [] : [
         { timestamp: [0.5, 1], text: 'Merhaba.' },
         { timestamp: [1.25, 2], text: 'Teşekkürler.' },
-      ] } })));
+      ] } }));
+      if (delayRecognition) completeRecognition = complete;
+      else queueMicrotask(complete);
     }
     terminate() {}
   });
@@ -58,7 +64,7 @@ it('authorizes the exact saved revision, edits and retries one cue, and applies 
       updateDraft={updateDraft}
       video={video}
       providers={[provider]}
-      checkingProviders={false}
+      checkingProviders={checkingProviders}
       suspended={false}
       onSeek={vi.fn()}
       onApply={onApply}
@@ -66,14 +72,15 @@ it('authorizes the exact saved revision, edits and retries one cue, and applies 
       onExpired={onExpired}
     />;
   }
-  render(<QueryClientProvider client={client}><Fixture /></QueryClientProvider>);
+  const view = () => <QueryClientProvider client={client}><Fixture /></QueryClientProvider>;
+  const { rerender } = render(view());
   const user = userEvent.setup();
-  const translate = screen.getByRole('button', { name: 'Translate Turkish cues' });
-  await user.click(screen.getByRole('button', { name: 'Recognize Turkish speech' }));
-  await screen.findByDisplayValue('Merhaba.');
-  expect(translate).toBeDisabled();
+  const generate = screen.getByRole('button', { name: 'Generate subtitles' });
+  expect(generate).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Translate Turkish cues' })).toBeDisabled();
   await user.selectOptions(screen.getByRole('combobox', { name: 'Translation model' }), studioProviderKey(provider));
-  await user.click(translate);
+  await user.click(generate);
+  await screen.findByDisplayValue('Merhaba.');
   const authorize = async (label: string) => {
     const dialog = await screen.findByRole('dialog', { name: label });
     expect(within(dialog).getByText(provider.base_url)).toBeVisible();
@@ -135,6 +142,25 @@ it('authorizes the exact saved revision, edits and retries one cue, and applies 
   await user.type(firstTurkish, ' Günaydın.');
   expect(screen.getByRole('button', { name: 'Apply reviewed subtitles' })).toBeDisabled();
   expect(screen.getByText('Turkish cues changed. Translate the updated cues before applying this draft.')).toBeVisible();
+
+  noSpeech = true;
+  await user.click(generate);
+  expect(await screen.findByText('No Turkish speech cues were found.')).toBeVisible();
+  expect(screen.queryByRole('dialog', { name: 'Authorize translation' })).not.toBeInTheDocument();
+  expect(screen.getByDisplayValue('Good morning.')).toBeVisible();
+  expect(request).toHaveBeenCalledTimes(5);
+
+  noSpeech = false;
+  delayRecognition = true;
+  await user.click(generate);
+  expect(await screen.findByRole('button', { name: 'Cancel recognition' })).toBeVisible();
+  checkingProviders = true;
+  rerender(view());
+  expect(completeRecognition).toBeDefined();
+  completeRecognition?.();
+  expect(await screen.findByText('Turkish cues are ready for review.')).toBeVisible();
+  expect(screen.queryByRole('dialog', { name: 'Authorize translation' })).not.toBeInTheDocument();
+  expect(request).toHaveBeenCalledTimes(5);
 
 });
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -31,6 +31,11 @@ export function ProductionSubtitleWorkflow(props: ProductionSubtitleWorkflowProp
   });
   const review = useProductionSubtitleReview(props);
   const locked = suspended || review.busy || source.running || importing;
+  const generationContext = useRef({ recognitionEnabled, selected: review.selected, requestConsent: review.requestConsent });
+  useLayoutEffect(() => {
+    generationContext.current = { recognitionEnabled, selected: review.selected, requestConsent: review.requestConsent };
+    return () => { generationContext.current.recognitionEnabled = false; };
+  }, [recognitionEnabled, review.selected, review.requestConsent]);
 
   async function importTurkishSrt(file: File) {
     if (locked || importJob.current || !eligibleDuration) return;
@@ -73,6 +78,16 @@ export function ProductionSubtitleWorkflow(props: ProductionSubtitleWorkflowProp
   );
   const sendDisabled = locked || checkingProviders || !review.selected || !eligibleDuration || typeof globalThis.crypto?.randomUUID !== 'function';
 
+  async function generateSubtitles(button: HTMLButtonElement) {
+    if (!recognitionEnabled || sendDisabled || source.ineligible || !review.selected) return;
+    const providerKey = studioProviderKey(review.selected);
+    const cues = await source.recognize();
+    const latest = generationContext.current;
+    if (cues?.length && latest.recognitionEnabled && latest.selected && studioProviderKey(latest.selected) === providerKey) {
+      latest.requestConsent(cues, false, button);
+    }
+  }
+
   return (
     <div className="space-y-4">
       <label className="grid gap-1">
@@ -85,10 +100,11 @@ export function ProductionSubtitleWorkflow(props: ProductionSubtitleWorkflowProp
           }}
         />
       </label>
+      {!recognitionEnabled && <p>Video-to-subtitles generation is disabled on this deployment.</p>}
       {!eligibleDuration && <p>Choose a clip up to {maxDuration} seconds for AI translation.</p>}
       {importMessage && <p role="status">{importMessage}</p>}
       {(recognitionEnabled || source.cues?.length) ? (
-        <LocalRecognitionControls job={source} onSeek={onSeek} disabled={review.busy || suspended || importing} showRecognition={recognitionEnabled} />
+        <LocalRecognitionControls job={source} onSeek={onSeek} disabled={review.busy || suspended || importing} showRecognition={recognitionEnabled} secondary />
       ) : null}
       <div className="flex flex-wrap items-end gap-3">
         <label className="grid min-w-0 max-w-full gap-1">
@@ -117,8 +133,18 @@ export function ProductionSubtitleWorkflow(props: ProductionSubtitleWorkflowProp
         <p className="break-all">Transcript destination <span dir="ltr">{review.selected.base_url}</span></p>
       )}
       <div className="flex flex-wrap gap-2">
+        {recognitionEnabled && (
+          <Button
+            type="button"
+            disabled={sendDisabled || !!source.ineligible}
+            onClick={(event) => void generateSubtitles(event.currentTarget)}
+          >
+            Generate subtitles
+          </Button>
+        )}
         <Button
           type="button"
+          variant={recognitionEnabled ? 'outline' : 'default'}
           disabled={sendDisabled || !source.cues?.length}
           onClick={(event) => review.requestConsent(source.cues ?? [], false, event.currentTarget)}
         >
@@ -170,7 +196,7 @@ export function ProductionSubtitleWorkflow(props: ProductionSubtitleWorkflowProp
           <Button type="button" disabled={locked || sourceChanged} onClick={review.apply}>Apply reviewed subtitles</Button>
         </div>
       )}
-      {review.pending && review.selected && !suspended && (
+      {review.pending && review.selected && review.pending.providerKey === studioProviderKey(review.selected) && !suspended && (
         <StudioTranslationConsent
           destination={review.selected}
           cueCount={review.pending.source.length}

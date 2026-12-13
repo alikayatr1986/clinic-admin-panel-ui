@@ -9,13 +9,13 @@ export function LocalRecognitionPanel({ video, onSeek }: LocalRecognitionPanelPr
   return <LocalRecognitionControls job={job} onSeek={onSeek} />;
 }
 
-export function LocalRecognitionControls({ job, onSeek, disabled = false, showRecognition = true }: LocalRecognitionControlsProps) {
+export function LocalRecognitionControls({ job, onSeek, disabled = false, showRecognition = true, secondary = false }: LocalRecognitionControlsProps) {
   return (
     <section aria-labelledby="turkish-recognition-heading" className="space-y-3 rounded-xl border p-4 text-sm">
       <h2 id="turkish-recognition-heading" className="font-semibold">{showRecognition ? 'Local Turkish recognition' : 'Turkish subtitle draft'}</h2>
       {showRecognition && <p>Review the recognized Turkish text and estimated cue boundaries against the selected video.</p>}
       {showRecognition && <div className="flex flex-wrap gap-2">
-        <Button type="button" disabled={disabled || job.running || !!job.ineligible} onClick={() => void job.recognize()}>
+        <Button type="button" variant={secondary ? 'outline' : 'default'} disabled={disabled || job.running || !!job.ineligible} onClick={() => void job.recognize()}>
           Recognize Turkish speech
         </Button>
         {job.running && <Button type="button" variant="outline" onClick={job.cancel}>Cancel recognition</Button>}

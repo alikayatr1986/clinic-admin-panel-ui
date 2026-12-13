@@ -24,6 +24,7 @@ export function useLocalRecognition(video: MediaItem, suspended = false, draft?:
       if (job.signal.aborted) return;
       if (result.length) setCues(() => result);
       setMessage(result.length ? 'Turkish cues are ready for review.' : 'No Turkish speech cues were found.');
+      return result;
     } catch (error) {
       if (!job.signal.aborted) {
         setMessage(error instanceof Error ? error.message : 'Local recognition failed.');

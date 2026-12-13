@@ -465,12 +465,13 @@ export interface LocalRecognitionDraft {
 
 export interface LocalRecognitionControlsProps {
   showRecognition?: boolean;
+  secondary?: boolean;
   job: {
     cues: SubtitleCue[] | null;
     running: boolean;
     message: string;
     ineligible: string | null;
-    recognize: () => Promise<void>;
+    recognize: () => Promise<SubtitleCue[] | undefined>;
     cancel: () => void;
     editCue: (id: string, text: string) => void;
   };
