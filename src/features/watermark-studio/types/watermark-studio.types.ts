@@ -107,6 +107,7 @@ export interface OutputFormatConfig {
 export interface WatermarkStudioPageProps {
   productionAIEnabled?: boolean;
   productionTranslationEnabled?: boolean;
+  productionTranscriptionEnabled?: boolean;
   onExpired?: () => void;
   registerBlocker?: (blocker: (() => boolean) | null) => void;
   isReauthenticating?: boolean;

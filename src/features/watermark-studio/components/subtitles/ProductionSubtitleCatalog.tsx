@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { Button } from '@/components/ui/button';
-import { useStudioAIProviders } from '../../hooks/useStudioAIProviders';
+import { useStudioAIProviders, useStudioTranscriptionProviders } from '../../hooks/useStudioAIProviders';
 import type { ProductionSubtitleCatalogProps, ProductionSubtitleDraft } from '../../types/production-subtitles.types';
 import { ProductionSubtitleWorkflow } from './ProductionSubtitleWorkflow';
 
@@ -10,7 +10,9 @@ const emptyDraft: ProductionSubtitleDraft = { source: null, review: [] };
 export function ProductionSubtitleCatalog({ workflow, items, suspended = false, unavailableReason, onExpired }: ProductionSubtitleCatalogProps) {
   const [drafts, setDrafts] = useState<Record<string, ProductionSubtitleDraft>>({});
   const catalog = useStudioAIProviders(!suspended, true);
+  const transcriptionCatalog = useStudioTranscriptionProviders(!suspended && workflow?.transcriptionEnabled === true);
   const providers = catalog.isError ? [] : catalog.data?.data ?? [];
+  const transcriptionProviders = transcriptionCatalog.isError ? [] : transcriptionCatalog.data?.data ?? [];
   const refresh = () => { void catalog.refetch(); };
 
   useEffect(() => {
@@ -58,6 +60,8 @@ export function ProductionSubtitleCatalog({ workflow, items, suspended = false, 
           {...workflow}
           providers={providers}
           checkingProviders={catalog.isFetching}
+          transcriptionProviders={transcriptionProviders}
+          checkingTranscriptionProviders={transcriptionCatalog.isFetching}
           suspended={suspended}
           refreshProviders={refresh}
           onExpired={onExpired}

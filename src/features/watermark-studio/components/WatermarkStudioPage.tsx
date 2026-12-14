@@ -16,6 +16,7 @@ export function WatermarkStudioPage({
   registerBlocker,
   productionAIEnabled = false,
   productionTranslationEnabled = false,
+  productionTranscriptionEnabled = false,
   onExpired,
   isReauthenticating = false,
 }: WatermarkStudioPageProps) {
@@ -175,6 +176,7 @@ export function WatermarkStudioPage({
               ? {
                   video: selectedVideo,
                   recognitionEnabled: runtimeQualified,
+                  transcriptionEnabled: productionTranscriptionEnabled,
                   onSeek: (timeMs) =>
                     studio.seekToCue(selectedVideo.id, timeMs),
                   onApply: (cues) => {

@@ -64,7 +64,9 @@ it('authorizes the exact saved revision, edits and retries one cue, and applies 
       updateDraft={updateDraft}
       video={video}
       providers={[provider]}
+      transcriptionProviders={[]}
       checkingProviders={checkingProviders}
+      checkingTranscriptionProviders={false}
       suspended={false}
       onSeek={vi.fn()}
       onApply={onApply}
@@ -75,12 +77,13 @@ it('authorizes the exact saved revision, edits and retries one cue, and applies 
   const view = () => <QueryClientProvider client={client}><Fixture /></QueryClientProvider>;
   const { rerender } = render(view());
   const user = userEvent.setup();
-  const generate = screen.getByRole('button', { name: 'Generate subtitles' });
-  expect(generate).toBeDisabled();
+  const generate = screen.getByRole('button', { name: 'Recognize Turkish speech' });
+  expect(generate).toBeEnabled();
   expect(screen.getByRole('button', { name: 'Translate Turkish cues' })).toBeDisabled();
   await user.selectOptions(screen.getByRole('combobox', { name: 'Translation model' }), studioProviderKey(provider));
   await user.click(generate);
   await screen.findByDisplayValue('Merhaba.');
+  await user.click(screen.getByRole('button', { name: 'Translate Turkish cues' }));
   const authorize = async (label: string) => {
     const dialog = await screen.findByRole('dialog', { name: label });
     expect(within(dialog).getByText(provider.base_url)).toBeVisible();
@@ -174,7 +177,7 @@ it('cancels a local SRT read on session suspension and discards the late result'
   const client = new QueryClient();
   const view = (suspended: boolean, duration = video.duration) => (
     <QueryClientProvider client={client}>
-      <ProductionSubtitleWorkflow video={{ ...video, duration }} providers={[]} checkingProviders={false}
+      <ProductionSubtitleWorkflow video={{ ...video, duration }} providers={[]} transcriptionProviders={[]} checkingTranscriptionProviders={false} checkingProviders={false}
         suspended={suspended} onSeek={vi.fn()} onApply={vi.fn()} refreshProviders={vi.fn()}
         draft={draft} updateDraft={updateDraft} />
     </QueryClientProvider>

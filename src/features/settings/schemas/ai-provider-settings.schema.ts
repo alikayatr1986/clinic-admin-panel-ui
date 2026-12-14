@@ -4,7 +4,7 @@ import { AI_PROVIDER_PRESETS, aiProviderDestinationChanged, aiProviderOrigin, pa
 
 export function aiProviderDraftSchema(provider: AIProviderSetting | null) {
   return z.object({
-    preset: z.enum(['openai', 'freemodel', 'anthropic', 'gemini', 'custom']),
+    preset: z.enum(['openai', 'freemodel', 'anthropic', 'gemini', 'deepgram', 'custom']),
     name: z.string().min(1, 'Enter a display name.').refine(
       value => trimAIProviderMetadata(value) && Array.from(value).length <= 160 && !/\p{Cc}/u.test(value),
       'Enter a display name of up to 160 characters without control characters.',

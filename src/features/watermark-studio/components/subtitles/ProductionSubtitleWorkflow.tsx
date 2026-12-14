@@ -1,18 +1,24 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ApiError } from "@/lib/api";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useLocalRecognition } from "../../hooks/useLocalRecognition";
+import { useStudioTranscription } from "../../hooks/useStudioTranscription";
 import { useProductionSubtitleReview } from "../../hooks/useProductionSubtitleReview";
 import type { ProductionSubtitleWorkflowProps } from "../../types/production-subtitles.types";
 import { ManualSrtProvider } from "../../utils/subtitle-providers.utils";
 import {
+  STUDIO_TRANSCRIPTION_MAX_BYTES,
+  STUDIO_TRANSCRIPTION_MAX_SECONDS,
   STUDIO_TRANSLATION_MAX_SECONDS,
   studioProviderKey,
+  studioTranscriptionErrorMessage,
   studioTranslationBatches,
 } from "../../utils/production-subtitles.utils";
 import { formatSrtTimestamp } from "../../utils/srt.utils";
 import { LocalRecognitionControls } from "./LocalRecognitionPanel";
+import { StudioTranscriptionConsent } from "./StudioTranscriptionConsent";
 import { StudioTranslationConsent } from "./StudioTranslationConsent";
 
 export function ProductionSubtitleWorkflow(
@@ -21,11 +27,15 @@ export function ProductionSubtitleWorkflow(
   const {
     video,
     providers,
+    transcriptionProviders,
     suspended,
     checkingProviders,
+    checkingTranscriptionProviders,
     onSeek,
     refreshProviders,
     recognitionEnabled = false,
+    transcriptionEnabled = false,
+    onExpired,
   } = props;
   const maxDuration = STUDIO_TRANSLATION_MAX_SECONDS;
   const eligibleDuration =
@@ -35,11 +45,28 @@ export function ProductionSubtitleWorkflow(
   const [importing, setImporting] = useState(false);
   const [importMessage, setImportMessage] = useState("");
   const importJob = useRef<AbortController | null>(null);
+  const transcriptionJob = useRef<AbortController | null>(null);
+  const [transcriptionSelection, setTranscriptionSelection] = useState("");
+  const [pendingTranscription, setPendingTranscription] = useState(false);
+  const [transcriptionStatus, setTranscriptionStatus] = useState("");
+  const [transcriptionError, setTranscriptionError] = useState("");
+  const transcription = useStudioTranscription();
+  const selectedTranscriptionProvider = transcriptionProviders.find(
+    (provider) => studioProviderKey(provider) === transcriptionSelection,
+  );
   useEffect(() => () => importJob.current?.abort(), []);
+  useEffect(() => () => transcriptionJob.current?.abort(), []);
   useEffect(() => {
     if (suspended && importJob.current) {
       importJob.current.abort();
       setImportMessage("Import canceled when the session was suspended.");
+    }
+  }, [suspended]);
+  useEffect(() => {
+    if (suspended && transcriptionJob.current) {
+      transcriptionJob.current.abort();
+      transcriptionJob.current = null;
+      setTranscriptionStatus("Transcription canceled when the session was suspended.");
     }
   }, [suspended]);
   const source = useLocalRecognition(video, suspended, {
@@ -51,23 +78,7 @@ export function ProductionSubtitleWorkflow(
       })),
   });
   const review = useProductionSubtitleReview(props);
-  const locked = suspended || review.busy || source.running || importing;
-  const generationContext = useRef({
-    recognitionEnabled,
-    selected: review.selected,
-    requestConsent: review.requestConsent,
-  });
-  useLayoutEffect(() => {
-    generationContext.current = {
-      recognitionEnabled,
-      selected: review.selected,
-      requestConsent: review.requestConsent,
-    };
-    return () => {
-      generationContext.current.recognitionEnabled = false;
-    };
-  }, [recognitionEnabled, review.selected, review.requestConsent]);
-
+  const locked = suspended || review.busy || source.running || importing || transcription.isPending;
   async function importTurkishSrt(file: File) {
     if (locked || importJob.current || !eligibleDuration) return;
     if (file.size === 0 || file.size > 64 * 1024) {
@@ -135,14 +146,51 @@ export function ProductionSubtitleWorkflow(
     !eligibleDuration ||
     typeof globalThis.crypto?.randomUUID !== "function";
 
-  async function generateSubtitles(button: HTMLButtonElement) {
-    if (!recognitionEnabled || sendDisabled || source.ineligible || !review.selected) return;
-    const providerKey = studioProviderKey(review.selected);
-    const cues = await source.recognize();
-    const latest = generationContext.current;
-    if (cues?.length && latest.recognitionEnabled && latest.selected && studioProviderKey(latest.selected) === providerKey) {
-      latest.requestConsent(cues, false, button);
+  const eligibleForAPITranscription = Number.isFinite(video.duration) && video.duration > 0 &&
+    video.duration <= STUDIO_TRANSCRIPTION_MAX_SECONDS && video.file.size > 0 &&
+    video.file.size <= STUDIO_TRANSCRIPTION_MAX_BYTES;
+
+  function generateSubtitles() {
+    if (!transcriptionEnabled || locked || checkingTranscriptionProviders || !selectedTranscriptionProvider ||
+        !eligibleForAPITranscription || typeof globalThis.crypto?.randomUUID !== "function") return;
+    setTranscriptionError("");
+    setPendingTranscription(true);
+  }
+
+  async function confirmTranscription() {
+    const provider = selectedTranscriptionProvider;
+    if (!pendingTranscription || !provider || transcriptionJob.current || locked || checkingTranscriptionProviders) return;
+    const controller = new AbortController();
+    transcriptionJob.current = controller;
+    setPendingTranscription(false);
+    setTranscriptionError("");
+    setTranscriptionStatus("Extracting audio and generating Turkish cues…");
+    try {
+      const result = await transcription.mutateAsync({
+        provider, video, signal: controller.signal, confirmedAt: new Date().toISOString(),
+      });
+      if (controller.signal.aborted) return;
+      props.updateDraft((current) => ({ ...current, source: result.cues }));
+      setTranscriptionStatus(`Turkish cues ready (${result.cues.length}). Review the text and timing before translating.`);
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        if (error instanceof ApiError && error.status === 401) onExpired?.();
+        setTranscriptionStatus("");
+        setTranscriptionError(error instanceof ApiError
+          ? studioTranscriptionErrorMessage(error.code, error.status)
+          : "Speech recognition could not be completed. Your current subtitles were kept.");
+      }
+    } finally {
+      if (transcriptionJob.current === controller) transcriptionJob.current = null;
+      transcription.reset();
     }
+  }
+
+  function cancelTranscription() {
+    transcriptionJob.current?.abort();
+    transcriptionJob.current = null;
+    setPendingTranscription(false);
+    setTranscriptionStatus("Transcription canceled. The provider may already have received the audio.");
   }
 
   return (
@@ -160,18 +208,44 @@ export function ProductionSubtitleWorkflow(
           }}
         />
       </label>
-      {!recognitionEnabled && (
-        <p>Video-to-subtitles generation is disabled on this deployment.</p>
+      {!recognitionEnabled && !transcriptionEnabled && (
+        <p>Video-to-subtitles generation is disabled on this deployment. You can still import a Turkish SRT.</p>
       )}
       {!eligibleDuration && (
         <p>Choose a clip up to {maxDuration} seconds for AI translation.</p>
       )}
       {importMessage && <p role="status">{importMessage}</p>}
-      {(recognitionEnabled || source.cues?.length) ? (
+      {transcriptionEnabled && (
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="grid min-w-0 max-w-full gap-1">
+            Speech-to-text model
+            <select
+              className="min-w-0 max-w-full rounded-md border bg-background p-2"
+              value={selectedTranscriptionProvider ? transcriptionSelection : ""}
+              disabled={locked || checkingTranscriptionProviders || !transcriptionProviders.length}
+              onChange={(event) => {
+                setPendingTranscription(false);
+                setTranscriptionSelection(event.target.value);
+              }}
+            >
+              <option value="">Choose a speech model</option>
+              {transcriptionProviders.map((provider) => {
+                const key = studioProviderKey(provider);
+                return <option key={key} value={key}>{provider.name} · {provider.model}</option>;
+              })}
+            </select>
+          </label>
+          {!checkingTranscriptionProviders && transcriptionProviders.length === 0 && (
+            <p role="status">Add, test, and activate Deepgram Speech-to-Text in Settings → AI Providers.</p>
+          )}
+          {selectedTranscriptionProvider && <p className="max-w-full break-all text-muted-foreground" dir="ltr">{selectedTranscriptionProvider.base_url}</p>}
+        </div>
+      )}
+      {(recognitionEnabled || transcriptionEnabled || source.cues?.length) ? (
         <LocalRecognitionControls
           job={source}
           onSeek={onSeek}
-          disabled={review.busy || suspended || importing}
+          disabled={locked}
           showRecognition={recognitionEnabled}
           secondary
         />
@@ -217,15 +291,21 @@ export function ProductionSubtitleWorkflow(
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        {recognitionEnabled && (
+        {transcriptionEnabled && (
           <Button
             type="button"
-            disabled={sendDisabled || !!source.ineligible}
-            onClick={(event) => void generateSubtitles(event.currentTarget)}
+            disabled={locked || checkingTranscriptionProviders || !selectedTranscriptionProvider || !eligibleForAPITranscription}
+            onClick={generateSubtitles}
           >
             Generate subtitles
           </Button>
         )}
+        {transcription.isPending && (
+          <Button type="button" variant="outline" onClick={cancelTranscription}>
+            Cancel generation
+          </Button>
+        )}
+        {recognitionEnabled && <span className="self-center text-xs text-muted-foreground">Local recognition is available as a fallback.</span>}
         <Button
           type="button"
           variant={recognitionEnabled ? "outline" : "default"}
@@ -245,6 +325,11 @@ export function ProductionSubtitleWorkflow(
       <div ref={review.statusTarget} tabIndex={-1} role="status">
         {review.status}
       </div>
+      {transcriptionStatus && <p role="status">{transcriptionStatus}</p>}
+      {transcriptionError && <p role="alert">{transcriptionError}</p>}
+      {transcriptionEnabled && !eligibleForAPITranscription && (
+        <p role="status">API transcription supports video up to {STUDIO_TRANSCRIPTION_MAX_SECONDS} seconds and 64 MiB.</p>
+      )}
       {review.error && <p role="alert">{review.error}</p>}
       {review.draft.map((cue, index) => (
         <fieldset key={cue.id} className="space-y-2 rounded-md border p-3">
@@ -336,6 +421,14 @@ export function ProductionSubtitleWorkflow(
             onRestoreFocus={review.restoreFocus}
           />
         )}
+      {pendingTranscription && selectedTranscriptionProvider && !suspended && (
+        <StudioTranscriptionConsent
+          destination={selectedTranscriptionProvider}
+          confirmingDisabled={checkingTranscriptionProviders || transcription.isPending}
+          onClose={() => setPendingTranscription(false)}
+          onConfirm={() => void confirmTranscription()}
+        />
+      )}
     </div>
   );
 }

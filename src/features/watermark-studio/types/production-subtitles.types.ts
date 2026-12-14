@@ -8,6 +8,15 @@ export interface StudioTranslationRequest {
   signal: AbortSignal;
 }
 
+export type StudioTranscriptionProvider = StudioAIProvider;
+
+export interface StudioTranscriptionRequest {
+  provider: StudioTranscriptionProvider;
+  video: MediaItem;
+  confirmedAt: string;
+  signal: AbortSignal;
+}
+
 export interface StudioCueTranslation {
   id: string;
   translation: string;
@@ -15,6 +24,7 @@ export interface StudioCueTranslation {
 
 export interface ProductionSubtitleVideoProps extends LocalRecognitionPanelProps {
   recognitionEnabled?: boolean;
+  transcriptionEnabled?: boolean;
   onApply: (cues: ExperimentalSubtitleCue[]) => boolean | undefined;
 }
 
@@ -33,12 +43,21 @@ export interface ProductionSubtitleCatalogProps {
 
 export interface ProductionSubtitleWorkflowProps extends ProductionSubtitleVideoProps {
   providers: StudioAIProvider[];
+  transcriptionProviders: StudioTranscriptionProvider[];
   checkingProviders: boolean;
+  checkingTranscriptionProviders: boolean;
   suspended: boolean;
   refreshProviders: () => void;
   onExpired?: () => void;
   draft: ProductionSubtitleDraft;
   updateDraft: (update: (draft: ProductionSubtitleDraft) => ProductionSubtitleDraft) => void;
+}
+
+export interface StudioTranscriptionConsentProps {
+  destination: StudioTranscriptionProvider;
+  confirmingDisabled: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
 }
 
 export interface StudioTranslationConsentProps {

@@ -174,6 +174,7 @@ export function AIProviderDraftForm({ provider, onSave, onReload, onClose, onExp
               void presetField.onChange(event);
               setValue('base_url', nextUrl, { shouldDirty: true });
               setValue('no_key', false, { shouldDirty: true });
+              if (nextPreset === 'deepgram') setValue('model', 'nova-3', { shouldDirty: true });
             }}
           >
             {Object.entries(AI_PROVIDER_PRESETS).map(([value, option]) => (
@@ -223,6 +224,7 @@ export function AIProviderDraftForm({ provider, onSave, onReload, onClose, onExp
           {fieldError('credential')}
           {preset === 'anthropic' && <p className="text-sm text-muted-foreground">Use an Anthropic Claude API key.</p>}
           {preset === 'gemini' && <p className="text-sm text-muted-foreground">Use a Gemini API key from Google AI Studio.</p>}
+          {preset === 'deepgram' && <p className="text-sm text-muted-foreground">Speech-to-text only. Audio is sent from the clinic API after operator consent.</p>}
           {reviewed?.credential_configured && !destinationChanged && !noKey && <p className="text-sm text-muted-foreground">
             Leave blank to keep the saved credential for this origin and protocol.
           </p>}

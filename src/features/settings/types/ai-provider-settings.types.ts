@@ -1,5 +1,5 @@
-export type AIProviderPreset = 'openai' | 'freemodel' | 'anthropic' | 'gemini' | 'custom';
-export type AIProviderProtocol = 'openai_compatible' | 'anthropic_messages' | 'gemini_generate_content';
+export type AIProviderPreset = 'openai' | 'freemodel' | 'anthropic' | 'gemini' | 'deepgram' | 'custom';
+export type AIProviderProtocol = 'openai_compatible' | 'anthropic_messages' | 'gemini_generate_content' | 'deepgram_speech_to_text';
 
 export interface AIProviderDraftInput {
   name: string;

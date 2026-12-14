@@ -12,6 +12,7 @@ export const AI_PROVIDER_PRESETS = {
   freemodel: { label: 'FreeModel', protocol: 'openai_compatible', url: 'https://freemodel.in/v1' },
   anthropic: { label: 'Anthropic Claude', protocol: 'anthropic_messages', url: 'https://api.anthropic.com/v1' },
   gemini: { label: 'Google Gemini', protocol: 'gemini_generate_content', url: 'https://generativelanguage.googleapis.com/v1beta' },
+  deepgram: { label: 'Deepgram Speech-to-Text', protocol: 'deepgram_speech_to_text', url: 'https://api.deepgram.com/v1' },
   custom: { label: 'Custom OpenAI-compatible', protocol: 'openai_compatible', url: '' },
 } satisfies Record<AIProviderPreset, { label: string; protocol: AIProviderProtocol; url: string }>;
 
@@ -19,12 +20,13 @@ export const AI_PROVIDER_PROTOCOL_LABELS = {
   openai_compatible: 'OpenAI-compatible Chat Completions',
   anthropic_messages: 'Anthropic Messages',
   gemini_generate_content: 'Gemini GenerateContent',
+  deepgram_speech_to_text: 'Deepgram Speech-to-Text',
 } satisfies Record<AIProviderProtocol, string>;
 
 export const AI_PROVIDER_ACTIONS = {
   test: {
     label: 'Test connection',
-    description: 'Send one synthetic Turkish subtitle cue to the saved provider and model. This request may incur provider charges.',
+    description: 'Run the provider-specific connection check. Chat models receive one synthetic Turkish cue; speech providers receive an authentication check only. Provider usage charges may apply.',
     success: 'Connection test finished.',
   },
   activate: {
@@ -79,6 +81,7 @@ export function aiProviderDestinationChanged(fields: AIProviderDraftFields, prov
 export function aiProviderDraftDefaults(provider: AIProviderSetting | null): AIProviderDraftFields {
   const preset = provider?.protocol === 'anthropic_messages' ? 'anthropic'
     : provider?.protocol === 'gemini_generate_content' ? 'gemini'
+    : provider?.protocol === 'deepgram_speech_to_text' ? 'deepgram'
     : provider && aiProviderOrigin(provider.base_url) === aiProviderOrigin(AI_PROVIDER_PRESETS.freemodel.url) ? 'freemodel'
     : provider && aiProviderOrigin(provider.base_url) !== aiProviderOrigin(AI_PROVIDER_PRESETS.openai.url) ? 'custom'
     : 'openai';
@@ -121,6 +124,7 @@ export function aiProviderVerificationMessage(code: string | null | undefined): 
     case 'busy': return 'Another provider request is running. Try again shortly.';
     case 'credential_missing': return 'Save a provider credential before trying again.';
     case 'unsupported_protocol': return 'Verification for this protocol is unavailable.';
+    case 'no_speech': return 'No Turkish speech was found in the video.';
     case 'disabled': return 'This connection is disabled.';
     default: return 'The provider request failed. Check the saved settings and try again.';
   }

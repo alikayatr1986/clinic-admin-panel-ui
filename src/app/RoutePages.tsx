@@ -208,6 +208,9 @@ export function WatermarkStudioRoute() {
       productionTranslationEnabled={
         c.session.studio_ai_translation_enabled === true
       }
+      productionTranscriptionEnabled={
+        c.session.studio_ai_transcription_enabled === true
+      }
       onExpired={c.onExpired}
       registerBlocker={c.registerBlocker}
       isReauthenticating={isReauthenticating}
